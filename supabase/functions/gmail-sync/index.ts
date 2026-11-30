@@ -489,6 +489,7 @@ async function syncGmailForUser(supabase: any, connection: any) {
       ekstern_id: eksternId,
       ekstern_provider: 'gmail',
       aktivitet_kilde: direction,
+      user_id: connection.user_id,
       kontakt_id: kontaktId,
       selskap_id: selskapId,
       lead_id: leadId,
