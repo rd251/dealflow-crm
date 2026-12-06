@@ -1,0 +1,65 @@
+-- IKKE-KJØRBAR ARTEFAKT. Forslag til senere migrasjon, krever ny godkjenning.
+-- Alt er kommentert ut med vilje. Ligger utenfor supabase/migrations og drizzle/.
+--
+-- CREATE TABLE public.attio_state (
+--   id text PRIMARY KEY DEFAULT 'default' CHECK (id = 'default'),
+--   aktiv boolean NOT NULL DEFAULT false,
+--   pauset boolean NOT NULL DEFAULT false,
+--   akseptert_fra timestamptz,
+--   godkjente_meta_skjema text[] NOT NULL DEFAULT '{}',
+--   sperrede_epost_hash text[] NOT NULL DEFAULT '{}',
+--   updated_at timestamptz NOT NULL DEFAULT now()
+-- );
+-- CREATE TABLE public.attio_outbox (
+--   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   source text NOT NULL CHECK (source IN ('website_demo','meta_demo')),
+--   event_id text NOT NULL,
+--   request_id uuid NOT NULL,
+--   lead_id uuid REFERENCES public.leads(id) ON DELETE SET NULL,
+--   status text NOT NULL DEFAULT 'pending'
+--     CHECK (status IN ('pending','processing','sendt','uverifisert','avvik','blokkert','failed')),
+--   attempts int NOT NULL DEFAULT 0 CHECK (attempts <= 5),
+--   next_attempt_at timestamptz NOT NULL DEFAULT now(),
+--   locked_until timestamptz,
+--   claim_token uuid,
+--   last_error_kode text,           -- kun kode, aldri persondata
+--   attio_person_id text,
+--   attio_oppgave_id text,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   updated_at timestamptz NOT NULL DEFAULT now(),
+--   UNIQUE (source, event_id)
+-- );
+-- -- Avvikslisten: ukjente/tvetydige kontakter og uverifiserte oppgaver blir liggende her.
+-- CREATE VIEW public.attio_avvik WITH (security_invoker = true) AS
+--   SELECT id, source, event_id, lead_id, status, last_error_kode, created_at
+--   FROM public.attio_outbox WHERE status IN ('avvik','uverifisert','failed');
+--
+-- GRANT SELECT ON public.attio_outbox, public.attio_state, public.attio_avvik TO authenticated;
+-- GRANT ALL ON public.attio_outbox, public.attio_state TO service_role;
+-- ALTER TABLE public.attio_outbox ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE public.attio_state ENABLE ROW LEVEL SECURITY;
+-- CREATE POLICY "Interne leser outbox" ON public.attio_outbox FOR SELECT TO authenticated USING (public.er_intern(auth.uid()));
+-- CREATE POLICY "Admin leser tilstand" ON public.attio_state FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
+-- INSERT INTO public.attio_state (id) VALUES ('default');
+--
+-- -- Eneste vei inn i køen. Kalles eksplisitt etter vellykket lokal lagring, aldri fra trigger.
+-- CREATE FUNCTION public.attio_legg_i_ko(p_source text, p_event_id text, p_request_id uuid, p_lead_id uuid,
+--   p_mottatt timestamptz) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+-- DECLARE s public.attio_state; e public.meta_lead_events; n int;
+-- BEGIN
+--   SELECT * INTO s FROM attio_state WHERE id = 'default';
+--   IF s.akseptert_fra IS NULL OR p_mottatt < s.akseptert_fra THEN RETURN false; END IF;
+--   IF NOT EXISTS (SELECT 1 FROM leads WHERE id = p_lead_id) THEN RETURN false; END IF;
+--   IF p_source = 'meta_demo' THEN
+--     SELECT * INTO e FROM meta_lead_events WHERE leadgen_id = p_event_id AND lead_id = p_lead_id;
+--     IF e.id IS NULL OR e.status <> 'done' OR e.raw_change->>'source' = 'admin_backfill'
+--        OR NOT (e.form_id = ANY (s.godkjente_meta_skjema)) THEN RETURN false; END IF;
+--   ELSIF p_source <> 'website_demo' THEN RETURN false; END IF;
+--   INSERT INTO attio_outbox (source, event_id, request_id, lead_id)
+--   VALUES (p_source, p_event_id, p_request_id, p_lead_id) ON CONFLICT (source, event_id) DO NOTHING;
+--   GET DIAGNOSTICS n = ROW_COUNT; RETURN n = 1;
+-- END $$;
+-- REVOKE EXECUTE ON FUNCTION public.attio_legg_i_ko(text,text,uuid,uuid,timestamptz) FROM public, anon, authenticated;
+-- GRANT EXECUTE ON FUNCTION public.attio_legg_i_ko(text,text,uuid,uuid,timestamptz) TO service_role;
+--
+-- -- Claim med lease (samme mønster som meta_capi_claim), én rad om gangen, kun når aktiv og ikke pauset.
