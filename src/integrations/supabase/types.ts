@@ -1374,6 +1374,54 @@ export type Database = {
           },
         ]
       }
+      partner_mrr_revisjoner: {
+        Row: {
+          created_at: string
+          fakturanr: string | null
+          grunnlag: string
+          id: string
+          maaned: string
+          opprettet_av: string | null
+          partner_arr: number
+          partner_id: string
+          partner_mrr: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fakturanr?: string | null
+          grunnlag?: string
+          id?: string
+          maaned: string
+          opprettet_av?: string | null
+          partner_arr: number
+          partner_id: string
+          partner_mrr: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          fakturanr?: string | null
+          grunnlag?: string
+          id?: string
+          maaned?: string
+          opprettet_av?: string | null
+          partner_arr?: number
+          partner_id?: string
+          partner_mrr?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_mrr_revisjoner_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partnere"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_pakker: {
         Row: {
           aktiv: boolean

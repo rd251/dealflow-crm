@@ -1,4 +1,6 @@
-import { medPartnerMrr, partnerArr, partnerInntekt, partnerMrr } from "@/lib/partner-mrr";
+import { PARTNER_ARR_FELT, PARTNER_MRR_FELT, maanedTekst, medPartnerMrr, nokRunRate, partnerArr, partnerMrr, partnerTotal } from "@/lib/partner-mrr";
+import PartnerMrrRevisjon from "@/components/PartnerMrrRevisjon";
+import { usePartnerRevisjoner } from "@/hooks/use-partner-revisjoner";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useParams, useNavigate } from "react-router-dom";
@@ -52,6 +54,7 @@ export default function PartnerProfile() {
 
   const { user } = useAuth();
   const { data: partnerFakturaer = [] } = usePartnerFakturaer(id);
+  const { data: revisjoner = [] } = usePartnerRevisjoner();
   const [showAddContact, setShowAddContact] = useState(false);
   const [contactForm, setContactForm] = useState({ navn: "", rolle: "", e_post: "", telefon: "" });
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -108,11 +111,14 @@ export default function PartnerProfile() {
 
   // KPIs
   const antallKunder = partnerKunder.length;
-  // Snakks partnerinntekt: eksplisitte beløp på Live partnerkunder, ikke sluttkundens utsalgspris.
-  const partnerinntekt = partnerInntekt(selskaper, id);
-  const aktivMrr = partnerinntekt.mrr;
-  const arr = partnerinntekt.arr;
-  // Variabel bruk fra siste minuttfaktura – fakturert omsetning, ikke MRR/ARR.
+  // Partner-MRR: månedsrevisjon på partnernivå overstyrer summen fra Live-kundene, ellers kundesummen.
+  const total = partnerTotal(id!, selskaper, revisjoner);
+  const aktivMrr = total.mrr;
+  const arr = total.arr;
+  const grunnlagKort = total.revisjon
+    ? `Partnernivå · ${total.revisjon.fakturanr ? `faktura #${total.revisjon.fakturanr} · ` : ""}${maanedTekst(total.revisjon.maaned)}`
+    : `Sum av ${total.kunder.length} Live-kunder`;
+  // Siste minuttfaktura er råkilden en månedsrevisjon kan bygge på.
   const sisteMinutt = sisteMinuttfaktura(partnerFakturaer);
   const totalKontraktsverdi = partnerAvtaler.reduce((sum, s) => sum + beregnTotalKontraktsverdi(s), 0);
 
@@ -204,10 +210,10 @@ export default function PartnerProfile() {
         {/* KPI cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           <StatCard label="Kunder fra partner" value={antallKunder} icon={<Users className="w-5 h-5" />} />
-          <StatCard label="Partner-MRR · Snakks partnerinntekt" value={nok(aktivMrr)} icon={<DollarSign className="w-5 h-5" />} />
-          <StatCard label="Partner-ARR · fakturert via partner" value={nok(arr)} icon={<TrendingUp className="w-5 h-5" />} />
+          <StatCard label={PARTNER_MRR_FELT} value={nokRunRate(aktivMrr)} trend={grunnlagKort} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard label={PARTNER_ARR_FELT} value={nokRunRate(arr)} trend="12 × månedsbeløpet" icon={<TrendingUp className="w-5 h-5" />} />
           {sisteMinutt && (
-            <StatCard label="Variabel minuttomsetning (siste faktura)" value={nokOre(sisteMinutt.netto)} trend={`Faktura ${sisteMinutt.fakturanr} · ikke MRR`} icon={<FileText className="w-5 h-5" />} />
+            <StatCard label="Variabel minuttomsetning (siste faktura)" value={nokOre(sisteMinutt.netto)} trend={`Faktura ${sisteMinutt.fakturanr} · råkilde`} icon={<FileText className="w-5 h-5" />} />
           )}
           <StatCard label="Fakturerbart MRR" value={nok(fakturerbartMrr)} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Fakturerbart ARR" value={nok(fakturerbartArr)} icon={<TrendingUp className="w-5 h-5" />} />
@@ -221,7 +227,7 @@ export default function PartnerProfile() {
           <TabsList className="flex-wrap h-auto gap-1">
              <TabsTrigger value="aktiviteter" className="text-xs sm:text-sm">Aktiviteter</TabsTrigger>
              <TabsTrigger value="prising" className="text-xs sm:text-sm">Prising & fakturering</TabsTrigger>
-             <TabsTrigger value="fakturering" className="text-xs sm:text-sm">Partnerfakturering{partnerFakturaer.length ? ` (${partnerFakturaer.length})` : ""}</TabsTrigger>
+             <TabsTrigger value="fakturering" className="text-xs sm:text-sm">Partner-MRR og fakturering</TabsTrigger>
              <TabsTrigger value="dokumenter" className="text-xs sm:text-sm">Dokumenter</TabsTrigger>
              <TabsTrigger value="kunder" className="text-xs sm:text-sm">Kunder ({partnerKunder.length})</TabsTrigger>
              <TabsTrigger value="kontakter" className="text-xs sm:text-sm">Kontakter ({partnerKontakter.length})</TabsTrigger>
@@ -239,8 +245,9 @@ export default function PartnerProfile() {
           </TabsContent>
 
           {/* Partnerfakturering: fakturert omsetning per inntektstype, adskilt fra fast Partner-MRR */}
-          <TabsContent value="fakturering">
-            <PartnerFakturering partnerId={id!} partnernavn={partner.partnernavn} fastPartnerMrr={aktivMrr} />
+          <TabsContent value="fakturering" className="space-y-8">
+            <PartnerMrrRevisjon partnerId={id!} partnernavn={partner.partnernavn} total={total} revisjoner={revisjoner} />
+            <PartnerFakturering partnerId={id!} partnernavn={partner.partnernavn} partnerMrr={aktivMrr} />
           </TabsContent>
 
           {/* Dokumenter tab */}

@@ -64,7 +64,7 @@ describe("partnerfakturering", () => {
     expect(alle.nettoBekreftet).toBe(80990.38);
   });
 
-  it("fakturert omsetning blir aldri fast Partner-MRR eller Partner-ARR", () => {
+  it("fakturaer alene gir ingen Partner-MRR uten månedsrevisjon", () => {
     // Unifon har ingen partnerkunder med fast avtaleverdi.
     const selskaper = [{ partner_id: "penrose", kundestatus: "Live" as const, mrr: 0, partner_mrr: 2500, partner_arr: 30000 }];
     expect(partnerInntekt(selskaper as any, UNIFON)).toMatchObject({ mrr: 0, arr: 0 });

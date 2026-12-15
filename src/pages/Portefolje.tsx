@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCrmStore } from "@/hooks/use-crm-store";
 import { nok } from "@/lib/utils";
-import { PARTNER_MRR_LABEL, PARTNER_MRR_UNDERTEKST, partnerArr, partnerInntekt, partnerMrr, tellerSomPartnerinntekt } from "@/lib/partner-mrr";
+import { PARTNER_ARR_FELT, PARTNER_MRR_FELT, PARTNER_MRR_LABEL, PRESEDENS_TEKST, allePartnereInntekt, maanedTekst, nokRunRate, partnerArr, partnerMrr, tellerSomPartnerinntekt } from "@/lib/partner-mrr";
+import { usePartnerRevisjoner } from "@/hooks/use-partner-revisjoner";
 
 type Accent = "success" | "warning" | "pipeline" | "partner";
 
@@ -75,6 +76,7 @@ function Panel({ title, subtitle, children, accent = "pipeline", onTitleClick, t
 export default function Portefolje() {
   const navigate = useNavigate();
   const { selskaper, salgsmuligheter, partnere, leads } = useCrmStore();
+  const { data: revisjoner = [] } = usePartnerRevisjoner();
 
   const churnRisk = useMemo(() => selskaper.filter(company =>
     company.kundestatus === "Pause" || company.kundetilstand === "Risiko"
@@ -114,7 +116,9 @@ export default function Portefolje() {
   const inDialogCompanyIds = useMemo(() => new Set(openDeals.map(deal => deal.selskap_id).filter(Boolean)), [openDeals]);
   // Direkte-MRR gjelder kunder uten partner; partnerkunder telles bare via Partner-MRR, så ingen kunde telles to ganger.
   const direkteKunder = useMemo(() => activeCustomers.filter(company => !company.partner_id), [activeCustomers]);
-  const partnerinntekt = useMemo(() => partnerInntekt(selskaper), [selskaper]);
+  const partnerinntekt = useMemo(() => allePartnereInntekt(selskaper, revisjoner, partnere.map(p => p.id)), [selskaper, revisjoner, partnere]);
+  const partnernivaa = partnerinntekt.partnere.filter(p => p.revisjon);
+  const overstyrtePartnere = new Set(partnernivaa.map(p => p.partner_id));
   const partnerkunderMedVerdi = useMemo(() => selskaper
     .filter(s => s.partner_id && (partnerMrr(s) > 0 || s.partner_mrr_kilde))
     .sort((a, b) => Number(tellerSomPartnerinntekt(b)) - Number(tellerSomPartnerinntekt(a)) || partnerMrr(b) - partnerMrr(a)), [selskaper]);
@@ -311,12 +315,29 @@ export default function Portefolje() {
           </div>
         </div>
 
-        <Panel title={PARTNER_MRR_LABEL} subtitle={`${PARTNER_MRR_UNDERTEKST} · adskilt fra direkte-MRR · bare Live-kunder teller`} accent="partner">
+        <Panel title={PARTNER_MRR_LABEL} subtitle={`Alle partnere · adskilt fra direkte-MRR. ${PRESEDENS_TEKST}`} accent="partner">
           <div className="grid gap-px bg-border sm:grid-cols-3">
-            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Partner-MRR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">{partnerinntekt.kunder.length} Live partnerkunder</p></div>
-            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Partner-ARR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(partnerinntekt.arr)}</p></div>
-            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Samlet unik Snakk-MRR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(totalMrr + partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">Direkte + partner, hver kunde telt én gang</p></div>
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">{PARTNER_MRR_FELT}</p><p data-metric className="mt-2 text-2xl font-bold">{nokRunRate(partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">{partnerinntekt.partnere.filter(p => p.mrr > 0).length} partnere med inntekt</p></div>
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">{PARTNER_ARR_FELT}</p><p data-metric className="mt-2 text-2xl font-bold">{nokRunRate(partnerinntekt.arr)}</p><p className="mt-1 text-xs text-muted-foreground">12 × månedsbeløpet · ikke garantert inntekt</p></div>
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Samlet unik Snakk-MRR</p><p data-metric className="mt-2 text-2xl font-bold">{nokRunRate(totalMrr + partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">Direkte + alle partnere, ingenting telt to ganger</p></div>
           </div>
+          {partnernivaa.length > 0 && (
+            <div className="divide-y border-t">
+              {partnernivaa.map(p => (
+                <Link key={p.partner_id} to={`/partnere/${p.partner_id}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{partnere.find(x => x.id === p.partner_id)?.partnernavn || "Ukjent partner"}</span>
+                    <span className="block truncate text-xs text-muted-foreground">Partnernivå{p.revisjon!.fakturanr ? ` · faktura #${p.revisjon!.fakturanr}` : ""} · sist oppdatert {maanedTekst(p.revisjon!.maaned)}</span>
+                  </span>
+                  <span className="text-right">
+                    <span data-metric className="block text-sm font-semibold">{nokRunRate(p.mrr)}</span>
+                    <span className="block text-xs text-muted-foreground">{nokRunRate(p.arr)} per år</span>
+                  </span>
+                  <span className="col-span-2 text-xs text-muted-foreground">Kilde: {p.revisjon!.grunnlag}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {partnerkunderMedVerdi.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ingen partnerkunder med partnerinntekt.</p> : (
             <div className="divide-y border-t">
               {partnerkunderMedVerdi.map(k => {
@@ -333,6 +354,7 @@ export default function Portefolje() {
                     </span>
                     <span className="col-span-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {!teller && <Badge variant="warning">Telles ikke · {k.kundestatus}</Badge>}
+                      {teller && overstyrtePartnere.has(k.partner_id as string) && <Badge variant="warning">Telles ikke · overstyrt av partnernivå</Badge>}
                       {k.partner_mrr_kilde && <span>Kilde: {k.partner_mrr_kilde}</span>}
                     </span>
                   </Link>

@@ -1,5 +1,6 @@
 import PartnerInntektFelt from "@/components/PartnerInntektFelt";
-import { direkteMrr, partnerInntekt } from "@/lib/partner-mrr";
+import { PARTNER_ARR_FELT, PARTNER_MRR_FELT, allePartnereInntekt, direkteMrr, nokRunRate } from "@/lib/partner-mrr";
+import { usePartnerRevisjoner } from "@/hooks/use-partner-revisjoner";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export default function Companies() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { canEdit } = useAuth();
+  const { data: revisjoner = [] } = usePartnerRevisjoner();
   const { selskaper, kontakter, salgsmuligheter, prosjekter, partnere, updateSelskaper, updateProsjekter, kansellerSelskap, slettSelskap, konverterSelskapTilPartner, angreTilSalgsmulighet, generateId } = useCrmStore();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Kundefilter>("Alle");
@@ -423,22 +425,22 @@ export default function Companies() {
         const taptDenneMnd = scopeSm.filter(s => s.status === "Tapt" && s.tapt_dato && new Date(s.tapt_dato) >= monthStart).length;
         const kansellertDenneMnd = scopeSelskaper.filter(s => s.kundestatus === "Kansellert" && s.kansellert_dato && new Date(s.kansellert_dato) >= monthStart).length;
 
-        // Partnerporteføljen viser Snakks eksplisitte partnerinntekt (bare Live), ikke sluttkundens pris.
-        const partnerinntekt = partnerInntekt(selskaper);
+        // Alle partnere i samme Partner-MRR/-ARR: partnernivå (månedsrevisjon) overstyrer kundesummen, ellers Live-kundene.
+        const partnerinntekt = allePartnereInntekt(selskaper, revisjoner, partnere.map(p => p.id));
         if (portfolio === "partner") {
           totalMRR = partnerinntekt.mrr;
           totalARR = partnerinntekt.arr;
         }
-        const mrrLabel = portfolio === "partner" ? "Partner-MRR" : "MRR";
-        const arrLabel = portfolio === "partner" ? "Partner-ARR" : "ARR";
-        const partnerSub = portfolio === "partner" ? "Snakks partnerinntekt · fakturert via partner" : undefined;
+        const mrrLabel = portfolio === "partner" ? PARTNER_MRR_FELT : "MRR";
+        const arrLabel = portfolio === "partner" ? PARTNER_ARR_FELT : "ARR";
+        const partnerSub = portfolio === "partner" ? "Alle partnere · partnernivå overstyrer kundesum" : undefined;
 
         const kpis = [
-          { label: mrrLabel, value: nok(totalMRR), icon: <DollarSign className="w-4 h-4" />, sub: partnerSub },
-          { label: arrLabel, value: nok(totalARR), icon: <BarChart3 className="w-4 h-4" />, sub: partnerSub },
-          // Direkte ARR + eksplisitt Partner-ARR (bare Live). Hver kunde telles én gang; variabel partnerbruk er ikke med.
+          { label: mrrLabel, value: nokRunRate(totalMRR), icon: <DollarSign className="w-4 h-4" />, sub: partnerSub },
+          { label: arrLabel, value: nokRunRate(totalARR), icon: <BarChart3 className="w-4 h-4" />, sub: partnerSub },
+          // Direkte ARR (kunder uten partner) + Partner-ARR for alle partnere. Ingenting telles to ganger.
           ...(portfolio !== "partner" ? [
-            { label: "Total ARR med partnere", value: nok(direkteMrr(selskaper) * 12 + partnerinntekt.arr), icon: <BarChart3 className="w-4 h-4" />, sub: `Direkte ${nok(direkteMrr(selskaper) * 12)} + partner ${nok(partnerinntekt.arr)}` },
+            { label: "Total ARR med partnere", value: nokRunRate(direkteMrr(selskaper) * 12 + partnerinntekt.arr), icon: <BarChart3 className="w-4 h-4" />, sub: `Direkte ${nok(direkteMrr(selskaper) * 12)} + partner ${nokRunRate(partnerinntekt.arr)}` },
           ] : []),
           ...(portfolio === "partner" ? [
             { label: "Fakturerbart MRR", value: nok(fakturerbartMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Til oss fra partner" },

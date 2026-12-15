@@ -1,4 +1,5 @@
-import { partnerMrr } from "@/lib/partner-mrr";
+import { partnerMrr, partnerTotal } from "@/lib/partner-mrr";
+import { usePartnerRevisjoner } from "@/hooks/use-partner-revisjoner";
 import { useState, useEffect } from "react";
 import RapportTabs from "@/components/RapportTabs";
 import { useNavigate } from "react-router-dom";
@@ -47,6 +48,7 @@ export default function Rapporter() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { selskaper, salgsmuligheter, leads, partnere } = useCrmStore();
+  const { data: revisjoner = [] } = usePartnerRevisjoner();
 
   const now = new Date();
   const [fromDate, setFromDate] = useState<Date>(subMonths(startOfMonth(now), 11));
@@ -151,7 +153,8 @@ export default function Rapporter() {
   // --- Partner topp MRR (snapshot) ---
   const liveKunderFor = (partnerId: string) => selskaper.filter(s => s.partner_id === partnerId && s.kundestatus === "Live");
   const topPartnere = partnere.map(p => {
-    const mrr = liveKunderFor(p.id).reduce((sum, s) => sum + partnerMrr(s), 0);
+    // Partnernivå (månedsrevisjon) overstyrer kundesummen.
+    const mrr = partnerTotal(p.id, selskaper, revisjoner).mrr;
     return { id: p.id, navn: p.partnernavn.length > 15 ? p.partnernavn.substring(0, 15) + "…" : p.partnernavn, mrr };
   }).sort((a, b) => b.mrr - a.mrr).slice(0, 10).filter(p => p.mrr > 0);
 
@@ -215,7 +218,7 @@ export default function Rapporter() {
       const p = i == null ? null : partnere.find(x => x.id === topPartnere[i]?.id);
       if (p) return { tittel: `Live-kunder via ${p.partnernavn}`, enhet: "kunder", rader: liveKunderFor(p.id).map(s => selskapRad(s, { verdi: partnerMrr(s) })) };
       return { tittel: "Topp partnere etter partner-MRR", enhet: "partnere",
-        rader: topPartnere.map(tp => partnere.find(x => x.id === tp.id)).filter(Boolean).map(x => partnerRad(x!, { verdi: liveKunderFor(x!.id).reduce((sum, s) => sum + partnerMrr(s), 0) })) };
+        rader: topPartnere.map(tp => partnere.find(x => x.id === tp.id)).filter(Boolean).map(x => partnerRad(x!, { verdi: partnerTotal(x!.id, selskaper, revisjoner).mrr })) };
     },
     partnerType: i => {
       const type = i == null ? null : partnerByTypeData[i]?.full;

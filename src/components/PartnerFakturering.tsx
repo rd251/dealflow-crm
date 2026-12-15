@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/use-auth";
+import { PARTNER_MRR_FELT } from "@/lib/partner-mrr";
 import { usePartnerFakturaer, usePartnerFakturaMutasjoner, type PartnerFakturaInput } from "@/hooks/use-partner-fakturaer";
 import {
   FAKTURA_STATUSER, INNTEKTSTYPER, INNTEKTSTYPE_LABEL, KATEGORIER, belopMedFortegn, datoNo, nettoPerKategori, nokOre,
@@ -17,8 +18,8 @@ import {
 interface Props {
   partnerId: string;
   partnernavn: string;
-  /** Kontraktsfestet fast Partner-MRR fra partnerkundene (ikke fakturert omsetning). */
-  fastPartnerMrr: number;
+  /** Gjeldende Partner-MRR for partneren (partnernivå eller kundesum). */
+  partnerMrr: number;
 }
 
 type Skjema = Omit<PartnerFakturaInput, "belop_eks_mva" | "minutter"> & { id?: string; belop: string; minutter: string };
@@ -40,8 +41,8 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: s
   );
 }
 
-/** Fakturert partneromsetning fordelt på inntektstype. Adskilt fra fast Partner-MRR og aldri annualisert. */
-export default function PartnerFakturering({ partnerId, partnernavn, fastPartnerMrr }: Props) {
+/** Fakturert partneromsetning fordelt på inntektstype – råkilden. Bare ringeminutter kan danne grunnlag for en månedsrevisjon av Partner-MRR. */
+export default function PartnerFakturering({ partnerId, partnernavn, partnerMrr }: Props) {
   const { canEdit } = useAuth();
   const { data: rader = [], isLoading, isError } = usePartnerFakturaer(partnerId);
   const { lagre, slett } = usePartnerFakturaMutasjoner();
@@ -92,7 +93,7 @@ export default function PartnerFakturering({ partnerId, partnernavn, fastPartner
         <div>
           <h2 className="font-display text-lg font-semibold">Partnerfakturering</h2>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Fakturert omsetning mot {partnernavn}, fordelt på inntektstype. Dette er ikke kontraktsfestet MRR: variabel bruk annualiseres ikke og legges ikke i Partner-ARR.
+            Fakturert omsetning mot {partnernavn}, fordelt på inntektstype. Bare ringeminutter kan danne grunnlag for Partner-MRR, og da via en månedsrevisjon. Konsulentarbeid, etablering og krediteringer vises her til innsikt og blir aldri MRR.
           </p>
         </div>
         {canEdit && (
@@ -105,7 +106,7 @@ export default function PartnerFakturering({ partnerId, partnernavn, fastPartner
           label="Variabel minuttomsetning (siste faktura)"
           value={minutt ? nokOre(minutt.netto) : "–"}
           sub={minutt
-            ? `Faktura ${minutt.fakturanr} · ${datoNo(minutt.fakturadato)}${minutt.minutter ? ` · ${minutt.minutter.toLocaleString("no-NO")} min` : ""} · periode: ${minutt.periode || "ikke oppgitt"}. Ikke annualisert.`
+            ? `Faktura ${minutt.fakturanr} · ${datoNo(minutt.fakturadato)}${minutt.minutter ? ` · ${minutt.minutter.toLocaleString("no-NO")} min` : ""} · forbruksperiode: ${minutt.periode || "uavklart"}.`
             : "Ingen minuttfaktura registrert"}
         />
         <Kpi
@@ -119,9 +120,9 @@ export default function PartnerFakturering({ partnerId, partnernavn, fastPartner
         />
         <Kpi
           tone="partner"
-          label="Fast Partner-MRR"
-          value={nokOre(fastPartnerMrr)}
-          sub={fastPartnerMrr > 0 ? "Kontraktsfestet, fra Live partnerkunder" : "0 kr inntil fast avtaleverdi er dokumentert"}
+          label={PARTNER_MRR_FELT}
+          value={nokOre(partnerMrr)}
+          sub="Gjeldende Partner-MRR. Konsulentarbeid og etablering er ikke med."
         />
       </div>
 

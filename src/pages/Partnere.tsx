@@ -1,4 +1,5 @@
-import { partnerArr, partnerMrr, samletUnikMrr } from "@/lib/partner-mrr";
+import { PARTNER_ARR_FELT, PARTNER_MRR_FELT, allePartnereInntekt, maanedTekst, nokRunRate, partnerTotal, samletSnakkMrr } from "@/lib/partner-mrr";
+import { usePartnerRevisjoner } from "@/hooks/use-partner-revisjoner";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageShell from "@/components/PageShell";
@@ -19,8 +20,6 @@ import { Partner, Partnertype, Partnerstatus, Provisjonstype, beregnTotalKontrak
 import { Badge } from "@/components/ui/badge";
 import LastActivityBadge from "@/components/LastActivityBadge";
 import CompanyLogo from "@/components/CompanyLogo";
-import { usePartnerFakturaer } from "@/hooks/use-partner-fakturaer";
-import { bruksomsetningPerPartner, datoNo, nokOre } from "@/lib/partner-fakturering";
 
 function InlinePartnerName({ value, canEdit, onSave }: { value: string; canEdit: boolean; onSave: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -76,9 +75,8 @@ export default function Partnere() {
   const { canEdit } = useAuth();
   const { partnere, updatePartnere, selskaper, salgsmuligheter, generateId } = useCrmStore();
   const [search, setSearch] = useState("");
-  // Variabel bruksomsetning (siste minuttfaktura per partner) – fakturert omsetning, ikke MRR.
-  const { data: alleFakturaer = [] } = usePartnerFakturaer();
-  const bruk = bruksomsetningPerPartner(alleFakturaer);
+  // Månedsrevisjoner på partnernivå overstyrer kundesummen for partneren.
+  const { data: revisjoner = [] } = usePartnerRevisjoner();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [form, setForm] = useState<Partial<Partner>>({
@@ -105,14 +103,16 @@ export default function Partnere() {
     });
 
   const getPartnerStats = (partnerId: string) => {
-    const kunder = selskaper.filter(s => s.partner_id === partnerId && s.kundestatus === "Live");
     const alleKunder = selskaper.filter(s => s.partner_id === partnerId);
     const avtaler = salgsmuligheter.filter(s => s.partner_id === partnerId);
     const aktiveAvtaler = avtaler.filter(a => a.status !== "Tapt");
-    // Snakks partnerinntekt: eksplisitte beløp per Live partnerkunde, ikke sluttkundens pris.
-    const totalMrr = kunder.reduce((sum, s) => sum + partnerMrr(s), 0);
-    const totalArr = kunder.reduce((sum, s) => sum + partnerArr(s), 0);
-    return { antallKunder: alleKunder.length, totalMrr, totalArr, antallAktiveAvtaler: aktiveAvtaler.length };
+    // Partnernivå (månedsrevisjon) overstyrer summen fra Live-kundene; ellers kundesummen.
+    const total = partnerTotal(partnerId, selskaper, revisjoner);
+    const grunnlag = total.revisjon
+      ? `Partnernivå${total.revisjon.fakturanr ? ` · faktura #${total.revisjon.fakturanr}` : ""}`
+      : total.kunder.length ? `Sum av ${total.kunder.length} Live-kunder` : "–";
+    const revidert = total.revisjon ? maanedTekst(total.revisjon.maaned) : "–";
+    return { antallKunder: alleKunder.length, totalMrr: total.mrr, totalArr: total.arr, grunnlag, revidert, antallAktiveAvtaler: aktiveAvtaler.length };
   };
 
   const addPartner = () => {
@@ -180,21 +180,22 @@ export default function Partnere() {
         const totalPartnere = partnere.length;
         const aktivePartnere = partnere.filter(p => p.partnerstatus === "Aktiv").length;
         const partnerKunder = selskaper.filter(s => s.partner_id && partnere.some(p => p.id === s.partner_id) && s.kundestatus === "Live");
-        const partnerMRR = partnerKunder.reduce((sum, s) => sum + partnerMrr(s), 0);
-        const partnerARR = partnerKunder.reduce((sum, s) => sum + partnerArr(s), 0);
-        // Hver kunde telt én gang: direkte kunder via MRR, partnerkunder via Partner-MRR.
-        const totalLiveMRR = samletUnikMrr(selskaper);
+        // Alle partnere i samme Partner-MRR/-ARR, hver partner én gang.
+        const alle = allePartnereInntekt(selskaper, revisjoner, partnere.map(p => p.id));
+        const partnerMRR = alle.mrr;
+        const partnerARR = alle.arr;
+        // Direkte kunder (uten partner) + alle partnere, ingenting telt to ganger.
+        const totalLiveMRR = samletSnakkMrr(selskaper, revisjoner);
         const andelMRR = totalLiveMRR > 0 ? ((partnerMRR / totalLiveMRR) * 100).toFixed(1) : "0.0";
         const kpis = [
           { label: "Partnere", value: `${totalPartnere}`, icon: <Users className="w-4 h-4" />, sub: `${aktivePartnere} aktive` },
-          { label: "Partner-MRR", value: nok(partnerMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Snakks partnerinntekt · fakturert via partner" },
-          { label: "Partner-ARR", value: nok(partnerARR), icon: <BarChart3 className="w-4 h-4" />, sub: "Bare Live-kunder teller" },
-          { label: "Variabel bruk (siste faktura)", value: nokOre([...bruk.values()].reduce((t, f) => t + Math.round(f.netto * 100), 0) / 100), icon: <BarChart3 className="w-4 h-4" />, sub: "Fakturert minuttbruk · ikke MRR" },
+          { label: PARTNER_MRR_FELT, value: nokRunRate(partnerMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Alle partnere · partnernivå overstyrer kundesum" },
+          { label: PARTNER_ARR_FELT, value: nokRunRate(partnerARR), icon: <BarChart3 className="w-4 h-4" />, sub: "12 × månedsbeløpet · ikke garantert inntekt" },
           { label: "Kunder via partner", value: `${partnerKunder.length}`, icon: <Users className="w-4 h-4" />, sub: "Live" },
           { label: "Andel av MRR", value: `${andelMRR}%`, icon: <Percent className="w-4 h-4" />, sub: "Av direkte + partner" },
         ];
         return (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
             {kpis.map(kpi => (
               <div key={kpi.label} className="bg-card border rounded-xl px-4 py-3 flex items-center gap-3">
                 <div className="text-muted-foreground">{kpi.icon}</div>
@@ -234,8 +235,8 @@ export default function Partnere() {
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <Badge variant="secondary" className="text-[10px]">{partner.partnertype}</Badge>
                   <span>{stats.antallKunder} kunder</span>
-                  <span className="font-mono">{stats.totalMrr.toLocaleString("no-NO")} partner-MRR</span>
-                  {bruk.get(partner.id) && <span className="font-mono">{nokOre(bruk.get(partner.id)!.netto)} variabel bruk</span>}
+                  <span className="font-mono">{nokRunRate(stats.totalMrr)} partner-MRR</span>
+                  {stats.revidert !== "–" && <span>{stats.revidert}</span>}
                 </div>
               </div>
             );
@@ -255,7 +256,8 @@ export default function Partnere() {
                 <th className="text-right px-4 py-3 font-medium">Kunder</th>
                 <th className="text-right px-4 py-3 font-medium">Partner-MRR</th>
                 <th className="text-right px-4 py-3 font-medium">Partner-ARR</th>
-                <th className="text-right px-4 py-3 font-medium" title="Siste faktura for ringeminutter. Fakturert omsetning, ikke kontraktsfestet MRR.">Variabel bruk</th>
+                <th className="text-left px-4 py-3 font-medium" title="Partnernivå overstyrer summen fra sluttkundene – den legges ikke oppå.">Grunnlag</th>
+                <th className="text-left px-4 py-3 font-medium">Revidert</th>
                 <th className="text-right px-4 py-3 font-medium">Avtaler</th>
                 <th className="text-left px-4 py-3 font-medium">Sist aktivitet</th>
                 <th className="text-left px-4 py-3 font-medium">Opprettet</th>
@@ -278,13 +280,10 @@ export default function Partnere() {
                     <td className="px-4 py-3 text-muted-foreground">{partner.kontaktperson}</td>
                     <td className="px-4 py-3"><Badge className={`text-xs ${statusColors[partner.partnerstatus]}`}>{partner.partnerstatus}</Badge></td>
                     <td className="px-4 py-3 text-right">{stats.antallKunder}</td>
-                    <td className="px-4 py-3 text-right font-mono">{stats.totalMrr.toLocaleString("no-NO")}</td>
-                    <td className="px-4 py-3 text-right font-mono">{stats.totalArr.toLocaleString("no-NO")}</td>
-                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
-                      {bruk.get(partner.id)
-                        ? <>{nokOre(bruk.get(partner.id)!.netto)}<span className="block text-[10px] font-sans text-muted-foreground">Faktura {bruk.get(partner.id)!.fakturanr} · {datoNo(bruk.get(partner.id)!.fakturadato)}</span></>
-                        : <span className="text-muted-foreground">–</span>}
-                    </td>
+                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{nokRunRate(stats.totalMrr)}</td>
+                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap">{nokRunRate(stats.totalArr)}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{stats.grunnlag}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{stats.revidert}</td>
                     <td className="px-4 py-3 text-right">{stats.antallAktiveAvtaler}</td>
                     <td className="px-4 py-3"><LastActivityBadge partner_id={partner.id} sist_aktivitet={partner.sist_aktivitet} visVarme /></td>
                     <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{partner.opprettet_dato}</td>
@@ -332,8 +331,8 @@ export default function Partnere() {
                     <div className="grid grid-cols-4 gap-2">
                       {[
                         { label: "Kunder", value: stats.antallKunder },
-                        { label: "Partner-MRR", value: stats.totalMrr.toLocaleString("no-NO") },
-                        { label: "Partner-ARR", value: stats.totalArr.toLocaleString("no-NO") },
+                        { label: "Partner-MRR", value: nokRunRate(stats.totalMrr) },
+                        { label: "Partner-ARR", value: nokRunRate(stats.totalArr) },
                         { label: "Avtaler", value: stats.antallAktiveAvtaler },
                       ].map(m => (
                         <div key={m.label} className="rounded-lg bg-muted/40 p-2 text-center">
