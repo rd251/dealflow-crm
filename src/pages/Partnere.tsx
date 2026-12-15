@@ -19,6 +19,8 @@ import { Partner, Partnertype, Partnerstatus, Provisjonstype, beregnTotalKontrak
 import { Badge } from "@/components/ui/badge";
 import LastActivityBadge from "@/components/LastActivityBadge";
 import CompanyLogo from "@/components/CompanyLogo";
+import { usePartnerFakturaer } from "@/hooks/use-partner-fakturaer";
+import { bruksomsetningPerPartner, datoNo, nokOre } from "@/lib/partner-fakturering";
 
 function InlinePartnerName({ value, canEdit, onSave }: { value: string; canEdit: boolean; onSave: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -74,6 +76,9 @@ export default function Partnere() {
   const { canEdit } = useAuth();
   const { partnere, updatePartnere, selskaper, salgsmuligheter, generateId } = useCrmStore();
   const [search, setSearch] = useState("");
+  // Variabel bruksomsetning (siste minuttfaktura per partner) – fakturert omsetning, ikke MRR.
+  const { data: alleFakturaer = [] } = usePartnerFakturaer();
+  const bruk = bruksomsetningPerPartner(alleFakturaer);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [form, setForm] = useState<Partial<Partner>>({
@@ -184,11 +189,12 @@ export default function Partnere() {
           { label: "Partnere", value: `${totalPartnere}`, icon: <Users className="w-4 h-4" />, sub: `${aktivePartnere} aktive` },
           { label: "Partner-MRR", value: nok(partnerMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Snakks partnerinntekt · fakturert via partner" },
           { label: "Partner-ARR", value: nok(partnerARR), icon: <BarChart3 className="w-4 h-4" />, sub: "Bare Live-kunder teller" },
+          { label: "Variabel bruk (siste faktura)", value: nokOre([...bruk.values()].reduce((t, f) => t + Math.round(f.netto * 100), 0) / 100), icon: <BarChart3 className="w-4 h-4" />, sub: "Fakturert minuttbruk · ikke MRR" },
           { label: "Kunder via partner", value: `${partnerKunder.length}`, icon: <Users className="w-4 h-4" />, sub: "Live" },
           { label: "Andel av MRR", value: `${andelMRR}%`, icon: <Percent className="w-4 h-4" />, sub: "Av direkte + partner" },
         ];
         return (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
             {kpis.map(kpi => (
               <div key={kpi.label} className="bg-card border rounded-xl px-4 py-3 flex items-center gap-3">
                 <div className="text-muted-foreground">{kpi.icon}</div>
@@ -229,6 +235,7 @@ export default function Partnere() {
                   <Badge variant="secondary" className="text-[10px]">{partner.partnertype}</Badge>
                   <span>{stats.antallKunder} kunder</span>
                   <span className="font-mono">{stats.totalMrr.toLocaleString("no-NO")} partner-MRR</span>
+                  {bruk.get(partner.id) && <span className="font-mono">{nokOre(bruk.get(partner.id)!.netto)} variabel bruk</span>}
                 </div>
               </div>
             );
@@ -248,6 +255,7 @@ export default function Partnere() {
                 <th className="text-right px-4 py-3 font-medium">Kunder</th>
                 <th className="text-right px-4 py-3 font-medium">Partner-MRR</th>
                 <th className="text-right px-4 py-3 font-medium">Partner-ARR</th>
+                <th className="text-right px-4 py-3 font-medium" title="Siste faktura for ringeminutter. Fakturert omsetning, ikke kontraktsfestet MRR.">Variabel bruk</th>
                 <th className="text-right px-4 py-3 font-medium">Avtaler</th>
                 <th className="text-left px-4 py-3 font-medium">Sist aktivitet</th>
                 <th className="text-left px-4 py-3 font-medium">Opprettet</th>
@@ -272,6 +280,11 @@ export default function Partnere() {
                     <td className="px-4 py-3 text-right">{stats.antallKunder}</td>
                     <td className="px-4 py-3 text-right font-mono">{stats.totalMrr.toLocaleString("no-NO")}</td>
                     <td className="px-4 py-3 text-right font-mono">{stats.totalArr.toLocaleString("no-NO")}</td>
+                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
+                      {bruk.get(partner.id)
+                        ? <>{nokOre(bruk.get(partner.id)!.netto)}<span className="block text-[10px] font-sans text-muted-foreground">Faktura {bruk.get(partner.id)!.fakturanr} · {datoNo(bruk.get(partner.id)!.fakturadato)}</span></>
+                        : <span className="text-muted-foreground">–</span>}
+                    </td>
                     <td className="px-4 py-3 text-right">{stats.antallAktiveAvtaler}</td>
                     <td className="px-4 py-3"><LastActivityBadge partner_id={partner.id} sist_aktivitet={partner.sist_aktivitet} visVarme /></td>
                     <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{partner.opprettet_dato}</td>

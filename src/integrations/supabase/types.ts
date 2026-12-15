@@ -1308,6 +1308,72 @@ export type Database = {
           },
         ]
       }
+      partner_fakturaer: {
+        Row: {
+          belop_eks_mva: number
+          created_at: string
+          fakturadato: string
+          fakturamottaker: string | null
+          fakturanr: string
+          id: string
+          inntektstype: string
+          kilde: string
+          korrigerer_fakturanr: string | null
+          korrigerer_type: string | null
+          minutter: number | null
+          opprettet_av: string | null
+          partner_id: string
+          periode: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          belop_eks_mva: number
+          created_at?: string
+          fakturadato: string
+          fakturamottaker?: string | null
+          fakturanr: string
+          id?: string
+          inntektstype: string
+          kilde?: string
+          korrigerer_fakturanr?: string | null
+          korrigerer_type?: string | null
+          minutter?: number | null
+          opprettet_av?: string | null
+          partner_id: string
+          periode?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          belop_eks_mva?: number
+          created_at?: string
+          fakturadato?: string
+          fakturamottaker?: string | null
+          fakturanr?: string
+          id?: string
+          inntektstype?: string
+          kilde?: string
+          korrigerer_fakturanr?: string | null
+          korrigerer_type?: string | null
+          minutter?: number | null
+          opprettet_av?: string | null
+          partner_id?: string
+          periode?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_fakturaer_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partnere"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_pakker: {
         Row: {
           aktiv: boolean

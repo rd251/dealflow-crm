@@ -25,6 +25,9 @@ import SendPartnerContractModal from "@/components/SendPartnerContractModal";
 import PartnerDocuments from "@/components/PartnerDocuments";
 import PartnerPricing from "@/components/PartnerPricing";
 import { useAuth } from "@/hooks/use-auth";
+import PartnerFakturering from "@/components/PartnerFakturering";
+import { usePartnerFakturaer } from "@/hooks/use-partner-fakturaer";
+import { nokOre, sisteMinuttfaktura } from "@/lib/partner-fakturering";
 
 const partnertypeOptions: Partnertype[] = ["Provisjonspartner", "Integrasjonspartner", "Salgspartner", "Strategisk partner"];
 const partnerstatusOptions: Partnerstatus[] = ["Aktiv", "Under onboarding", "Inaktiv"];
@@ -48,6 +51,7 @@ export default function PartnerProfile() {
   } = useCrmStore();
 
   const { user } = useAuth();
+  const { data: partnerFakturaer = [] } = usePartnerFakturaer(id);
   const [showAddContact, setShowAddContact] = useState(false);
   const [contactForm, setContactForm] = useState({ navn: "", rolle: "", e_post: "", telefon: "" });
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -108,6 +112,8 @@ export default function PartnerProfile() {
   const partnerinntekt = partnerInntekt(selskaper, id);
   const aktivMrr = partnerinntekt.mrr;
   const arr = partnerinntekt.arr;
+  // Variabel bruk fra siste minuttfaktura – fakturert omsetning, ikke MRR/ARR.
+  const sisteMinutt = sisteMinuttfaktura(partnerFakturaer);
   const totalKontraktsverdi = partnerAvtaler.reduce((sum, s) => sum + beregnTotalKontraktsverdi(s), 0);
 
   // Fakturerbart MRR: kostpris per minutt (basert på antall live kunder) × inkluderte minutter i tildelt pakke
@@ -200,6 +206,9 @@ export default function PartnerProfile() {
           <StatCard label="Kunder fra partner" value={antallKunder} icon={<Users className="w-5 h-5" />} />
           <StatCard label="Partner-MRR · Snakks partnerinntekt" value={nok(aktivMrr)} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Partner-ARR · fakturert via partner" value={nok(arr)} icon={<TrendingUp className="w-5 h-5" />} />
+          {sisteMinutt && (
+            <StatCard label="Variabel minuttomsetning (siste faktura)" value={nokOre(sisteMinutt.netto)} trend={`Faktura ${sisteMinutt.fakturanr} · ikke MRR`} icon={<FileText className="w-5 h-5" />} />
+          )}
           <StatCard label="Fakturerbart MRR" value={nok(fakturerbartMrr)} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Fakturerbart ARR" value={nok(fakturerbartArr)} icon={<TrendingUp className="w-5 h-5" />} />
           <StatCard label="Total kontrakt" value={nok(totalKontraktsverdi)} icon={<FileText className="w-5 h-5" />} />
@@ -212,6 +221,7 @@ export default function PartnerProfile() {
           <TabsList className="flex-wrap h-auto gap-1">
              <TabsTrigger value="aktiviteter" className="text-xs sm:text-sm">Aktiviteter</TabsTrigger>
              <TabsTrigger value="prising" className="text-xs sm:text-sm">Prising & fakturering</TabsTrigger>
+             <TabsTrigger value="fakturering" className="text-xs sm:text-sm">Partnerfakturering{partnerFakturaer.length ? ` (${partnerFakturaer.length})` : ""}</TabsTrigger>
              <TabsTrigger value="dokumenter" className="text-xs sm:text-sm">Dokumenter</TabsTrigger>
              <TabsTrigger value="kunder" className="text-xs sm:text-sm">Kunder ({partnerKunder.length})</TabsTrigger>
              <TabsTrigger value="kontakter" className="text-xs sm:text-sm">Kontakter ({partnerKontakter.length})</TabsTrigger>
@@ -226,6 +236,11 @@ export default function PartnerProfile() {
           {/* Prising tab */}
           <TabsContent value="prising">
             <PartnerPricing partnerId={id!} aktiveKunderCount={liveKunder.length} />
+          </TabsContent>
+
+          {/* Partnerfakturering: fakturert omsetning per inntektstype, adskilt fra fast Partner-MRR */}
+          <TabsContent value="fakturering">
+            <PartnerFakturering partnerId={id!} partnernavn={partner.partnernavn} fastPartnerMrr={aktivMrr} />
           </TabsContent>
 
           {/* Dokumenter tab */}
