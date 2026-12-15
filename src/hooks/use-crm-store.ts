@@ -50,6 +50,7 @@ function rowToSelskap(r: any): Selskap {
     kundetilstand: r.kundetilstand || "Bra", sist_aktivitet: r.sist_aktivitet || "",
     neste_steg: r.neste_steg || "", notater: r.notater || "",
     kilde: r.kilde || "Direkte salg", partner_id: r.partner_id || "", partner_pakke_id: r.partner_pakke_id || null,
+    partner_mrr: Number(r.partner_mrr) || 0, partner_arr: Number(r.partner_arr) || 0, partner_mrr_kilde: r.partner_mrr_kilde || "",
     lukkedato: r.lukkedato || "", domene: r.domene || "", orgnr: r.orgnr || "",
     firmaadresse: r.firmaadresse || "", postadresse: r.postadresse || "",
     brreg: rowToBrreg(r),
@@ -659,6 +660,8 @@ function useCrmStoreInternal() {
           neste_steg: emptyToNull(item.neste_steg), notater: emptyToNull(item.notater),
           kilde: emptyToNull(item.kilde), partner_id: emptyToNull(item.partner_id),
           partner_pakke_id: emptyToNull(item.partner_pakke_id as any),
+          partner_mrr: Number(item.partner_mrr) || 0, partner_arr: Number(item.partner_arr) || 0,
+          partner_mrr_kilde: emptyToNull(item.partner_mrr_kilde || ""),
           lukkedato: emptyToNull(item.lukkedato),
           ...brregTilRad(item.brreg),
         });
@@ -681,6 +684,8 @@ function useCrmStoreInternal() {
           neste_steg: emptyToNull(item.neste_steg), notater: emptyToNull(item.notater),
           kilde: emptyToNull(item.kilde), partner_id: emptyToNull(item.partner_id),
           partner_pakke_id: emptyToNull(item.partner_pakke_id as any),
+          partner_mrr: Number(item.partner_mrr) || 0, partner_arr: Number(item.partner_arr) || 0,
+          partner_mrr_kilde: emptyToNull(item.partner_mrr_kilde || ""),
           lukkedato: emptyToNull(item.lukkedato),
           ...(item.brreg && item.brreg !== old.brreg ? brregTilRad(item.brreg) : {}),
         });

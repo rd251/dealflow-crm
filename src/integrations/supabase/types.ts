@@ -40,7 +40,34 @@ export type Database = {
           type: Database["public"]["Enums"]["aktivitet_type"]
           updated_at: string
           user_id: string | null
+          moete_til_salgsmulighet_kjor: {
+            ai_oppsummering: Json | null
+            aktivitet_kilde: string | null
+            beskrivelse: string
+            created_at: string
+            dato: string
+            deltakere: string[] | null
+            ekstern_id: string | null
+            ekstern_provider: string | null
+            eksterne_deltakere: string[]
+            id: string
+            kontakt_id: string | null
+            lead_id: string | null
+            moetenotater: string | null
+            no_show: boolean
+            partner_id: string | null
+            prosjekt_id: string | null
+            salgsmulighet_id: string | null
+            selskap_id: string | null
+            slutt_tid: string | null
+            start_tid: string | null
+            tittel: string | null
+            type: Database["public"]["Enums"]["aktivitet_type"]
+            updated_at: string
+            user_id: string | null
+          } | null
         }
+        ComputedFields: "moete_til_salgsmulighet_kjor"
         Insert: {
           ai_oppsummering?: Json | null
           aktivitet_kilde?: string | null
@@ -150,6 +177,7 @@ export type Database = {
           key: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           key: string
           value?: string | null
@@ -176,6 +204,7 @@ export type Database = {
           related_entity_type: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity_id: string
@@ -213,16 +242,17 @@ export type Database = {
           deleted_at: string
           deleted_by: string | null
           id: string
-          record_data: Json
+          record_data: NonNullable<Json>
           record_id: string
           restored_at: string | null
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           deleted_at?: string
           deleted_by?: string | null
           id?: string
-          record_data: Json
+          record_data: NonNullable<Json>
           record_id: string
           restored_at?: string | null
           table_name: string
@@ -231,7 +261,7 @@ export type Database = {
           deleted_at?: string
           deleted_by?: string | null
           id?: string
-          record_data?: Json
+          record_data?: NonNullable<Json>
           record_id?: string
           restored_at?: string | null
           table_name?: string
@@ -247,6 +277,7 @@ export type Database = {
           ignorert_av: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -286,6 +317,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           all_emails?: string[]
           created_at?: string
@@ -339,6 +371,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -371,6 +404,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -399,6 +433,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -431,6 +466,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           calendar_id?: string
@@ -473,6 +509,7 @@ export type Database = {
           opprettet_av: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aktiv?: boolean
           created_at?: string
@@ -506,6 +543,7 @@ export type Database = {
           telefon: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           e_post?: string | null
@@ -586,6 +624,7 @@ export type Database = {
           videresendt_dato: string | null
           videresendt_til_partner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           brreg_data?: Json | null
@@ -699,6 +738,7 @@ export type Database = {
           test_event_code: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claim_token?: string | null
@@ -787,6 +827,7 @@ export type Database = {
           metode: string
           salgsmulighet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -850,6 +891,7 @@ export type Database = {
           test_sist_resultat: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aktivert_at?: string | null
           aktivert_av?: string | null
@@ -896,6 +938,7 @@ export type Database = {
           updated_at: string
           verified_page_id: string | null
         }
+        ComputedFields: never
         Insert: {
           connection_verified?: boolean
           id?: string
@@ -940,10 +983,11 @@ export type Database = {
           next_attempt_at: string
           page_id: string
           processed_at: string | null
-          raw_change: Json
+          raw_change: NonNullable<Json>
           received_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           ad_id?: string | null
           ad_name?: string | null
@@ -963,7 +1007,7 @@ export type Database = {
           next_attempt_at?: string
           page_id: string
           processed_at?: string | null
-          raw_change: Json
+          raw_change: NonNullable<Json>
           received_at?: string
           status?: string
         }
@@ -986,7 +1030,7 @@ export type Database = {
           next_attempt_at?: string
           page_id?: string
           processed_at?: string | null
-          raw_change?: Json
+          raw_change?: NonNullable<Json>
           received_at?: string
           status?: string
         }
@@ -1021,6 +1065,7 @@ export type Database = {
           status: string
           tittel: string
         }
+        ComputedFields: never
         Insert: {
           aapnet_antall?: number
           brevo_campaign_id?: number | null
@@ -1069,6 +1114,7 @@ export type Database = {
           e_post: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           e_post: string
@@ -1092,6 +1138,7 @@ export type Database = {
           nyhetsbrev_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           e_post: string
@@ -1131,8 +1178,9 @@ export type Database = {
           kontakt_epost: string
           kontakt_navn: string
           prosjekt_id: string | null
-          svar: Json
+          svar: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           filer?: string[]
@@ -1141,7 +1189,7 @@ export type Database = {
           kontakt_epost?: string
           kontakt_navn?: string
           prosjekt_id?: string | null
-          svar?: Json
+          svar?: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -1151,7 +1199,7 @@ export type Database = {
           kontakt_epost?: string
           kontakt_navn?: string
           prosjekt_id?: string | null
-          svar?: Json
+          svar?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -1183,6 +1231,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           created_at?: string
@@ -1273,6 +1322,7 @@ export type Database = {
           updated_at: string
           utsalgspris_sluttkunde: number
         }
+        ComputedFields: never
         Insert: {
           aktiv?: boolean
           beskrivelse?: string | null
@@ -1321,6 +1371,7 @@ export type Database = {
           trinn_navn: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1376,6 +1427,7 @@ export type Database = {
           telefon: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           created_at?: string
@@ -1454,6 +1506,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1504,6 +1557,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           beskrivelse?: string
           created_at?: string
@@ -1568,7 +1622,7 @@ export type Database = {
           integrasjon: Database["public"]["Enums"]["integrasjon"] | null
           notater: string | null
           notater_ansvarlig: string | null
-          onboarding_steg: Json
+          onboarding_steg: NonNullable<Json>
           onboarding_type: string
           oppstart_betalt: boolean | null
           oppstart_faktura_dato: string | null
@@ -1585,6 +1639,7 @@ export type Database = {
           timepris: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           created_at?: string
@@ -1594,7 +1649,7 @@ export type Database = {
           integrasjon?: Database["public"]["Enums"]["integrasjon"] | null
           notater?: string | null
           notater_ansvarlig?: string | null
-          onboarding_steg?: Json
+          onboarding_steg?: NonNullable<Json>
           onboarding_type?: string
           oppstart_betalt?: boolean | null
           oppstart_faktura_dato?: string | null
@@ -1620,7 +1675,7 @@ export type Database = {
           integrasjon?: Database["public"]["Enums"]["integrasjon"] | null
           notater?: string | null
           notater_ansvarlig?: string | null
-          onboarding_steg?: Json
+          onboarding_steg?: NonNullable<Json>
           onboarding_type?: string
           oppstart_betalt?: boolean | null
           oppstart_faktura_dato?: string | null
@@ -1689,6 +1744,7 @@ export type Database = {
           user_id: string | null
           utfall: string | null
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           created_at?: string
@@ -1768,6 +1824,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ansvarlig?: string | null
           created_at?: string
@@ -1841,11 +1898,23 @@ export type Database = {
           updated_at: string
           use_case: string | null
           valgt_pakke: string
-          valgte_pakker: Json
+          valgte_pakker: NonNullable<Json>
           videresendt_dato: string | null
           videresendt_til_partner_id: string | null
           vunnet_dato: string | null
+          meta_capi_sm_kobling: {
+            created_at: string
+            id: string
+            kilde_lead_id: string | null
+            lead_id: string | null
+            lead_opprettet_meta: string | null
+            leadgen_id: string
+            meta_lead_event_id: string
+            metode: string
+            salgsmulighet_id: string | null
+          } | null
         }
+        ComputedFields: "meta_capi_sm_kobling"
         Insert: {
           ai_recap?: Json | null
           ansvarlig?: string | null
@@ -1888,7 +1957,7 @@ export type Database = {
           updated_at?: string
           use_case?: string | null
           valgt_pakke?: string
-          valgte_pakker?: Json
+          valgte_pakker?: NonNullable<Json>
           videresendt_dato?: string | null
           videresendt_til_partner_id?: string | null
           vunnet_dato?: string | null
@@ -1935,7 +2004,7 @@ export type Database = {
           updated_at?: string
           use_case?: string | null
           valgt_pakke?: string
-          valgte_pakker?: Json
+          valgte_pakker?: NonNullable<Json>
           videresendt_dato?: string | null
           videresendt_til_partner_id?: string | null
           vunnet_dato?: string | null
@@ -2004,6 +2073,7 @@ export type Database = {
           status: string | null
           tittel: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_uttrekk?: Json | null
           ai_uttrukket_dato?: string | null
@@ -2059,6 +2129,7 @@ export type Database = {
           stoerrelse: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           beskrivelse?: string | null
           bransje?: string | null
@@ -2128,13 +2199,17 @@ export type Database = {
             | null
           oppstartskostnad: number | null
           orgnr: string
+          partner_arr: number
           partner_id: string | null
+          partner_mrr: number
+          partner_mrr_kilde: string | null
           partner_pakke_id: string | null
           postadresse: string
           sist_aktivitet: string | null
           telefon: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arr?: number | null
           bransje?: string | null
@@ -2169,7 +2244,10 @@ export type Database = {
             | null
           oppstartskostnad?: number | null
           orgnr?: string
+          partner_arr?: number
           partner_id?: string | null
+          partner_mrr?: number
+          partner_mrr_kilde?: string | null
           partner_pakke_id?: string | null
           postadresse?: string
           sist_aktivitet?: string | null
@@ -2210,7 +2288,10 @@ export type Database = {
             | null
           oppstartskostnad?: number | null
           orgnr?: string
+          partner_arr?: number
           partner_id?: string | null
+          partner_mrr?: number
+          partner_mrr_kilde?: string | null
           partner_pakke_id?: string | null
           postadresse?: string
           sist_aktivitet?: string | null
@@ -2242,6 +2323,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -2264,6 +2346,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -2289,6 +2372,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           beskrivelse?: string
           created_at?: string
@@ -2342,6 +2426,7 @@ export type Database = {
           user_id: string
           varslet_at: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_begrunnelse?: string | null
           aktivitet_id?: string | null
@@ -2434,6 +2519,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           gmail_last_synced_at?: string | null
@@ -2459,6 +2545,7 @@ export type Database = {
           mrr: number | null
           ny_mrr: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       investor_noekkeltall: {
@@ -2470,6 +2557,7 @@ export type Database = {
           total_arr: number | null
           total_mrr: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       investor_portefolje: {
@@ -2482,6 +2570,7 @@ export type Database = {
           mrr: number | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           arr?: never
           bransje?: string | null
@@ -2525,7 +2614,7 @@ export type Database = {
           next_attempt_at: string
           page_id: string
           processed_at: string | null
-          raw_change: Json
+          raw_change: NonNullable<Json>
           received_at: string
           status: string
         }[]
@@ -2547,7 +2636,10 @@ export type Database = {
         Returns: boolean
       }
       kan_redigere_crm: { Args: { _user_id: string }; Returns: boolean }
-      lead_velkomst_stopp: { Args: never; Returns: undefined }
+      lead_velkomst_stopp: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       meta_capi_claim: {
         Args: {
           p_id?: string
@@ -2621,7 +2713,12 @@ export type Database = {
         Returns: undefined
       }
       meta_capi_sm_kobling: {
-        Args: { p_sm: Database["public"]["Tables"]["salgsmuligheter"]["Row"] }
+        Args: {
+          p_sm: Omit<
+            Database["public"]["Tables"]["salgsmuligheter"]["Row"],
+            Database["public"]["Tables"]["salgsmuligheter"]["ComputedFields"]
+          >
+        }
         Returns: {
           created_at: string
           id: string
@@ -2649,7 +2746,12 @@ export type Database = {
         Returns: string
       }
       moete_til_salgsmulighet_kjor: {
-        Args: { new: Database["public"]["Tables"]["aktiviteter"]["Row"] }
+        Args: {
+          new: Omit<
+            Database["public"]["Tables"]["aktiviteter"]["Row"],
+            Database["public"]["Tables"]["aktiviteter"]["ComputedFields"]
+          >
+        }
         Returns: {
           ai_oppsummering: Json | null
           aktivitet_kilde: string | null

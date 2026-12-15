@@ -1,3 +1,4 @@
+import { partnerArr, partnerMrr, samletUnikMrr } from "@/lib/partner-mrr";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageShell from "@/components/PageShell";
@@ -103,8 +104,9 @@ export default function Partnere() {
     const alleKunder = selskaper.filter(s => s.partner_id === partnerId);
     const avtaler = salgsmuligheter.filter(s => s.partner_id === partnerId);
     const aktiveAvtaler = avtaler.filter(a => a.status !== "Tapt");
-    const totalMrr = kunder.reduce((sum, s) => sum + s.mrr, 0);
-    const totalArr = totalMrr * 12;
+    // Snakks partnerinntekt: eksplisitte beløp per Live partnerkunde, ikke sluttkundens pris.
+    const totalMrr = kunder.reduce((sum, s) => sum + partnerMrr(s), 0);
+    const totalArr = kunder.reduce((sum, s) => sum + partnerArr(s), 0);
     return { antallKunder: alleKunder.length, totalMrr, totalArr, antallAktiveAvtaler: aktiveAvtaler.length };
   };
 
@@ -173,16 +175,17 @@ export default function Partnere() {
         const totalPartnere = partnere.length;
         const aktivePartnere = partnere.filter(p => p.partnerstatus === "Aktiv").length;
         const partnerKunder = selskaper.filter(s => s.partner_id && partnere.some(p => p.id === s.partner_id) && s.kundestatus === "Live");
-        const partnerMRR = partnerKunder.reduce((sum, s) => sum + s.mrr, 0);
-        const partnerARR = partnerMRR * 12;
-        const totalLiveMRR = selskaper.filter(s => s.kundestatus === "Live").reduce((sum, s) => sum + s.mrr, 0);
+        const partnerMRR = partnerKunder.reduce((sum, s) => sum + partnerMrr(s), 0);
+        const partnerARR = partnerKunder.reduce((sum, s) => sum + partnerArr(s), 0);
+        // Hver kunde telt én gang: direkte kunder via MRR, partnerkunder via Partner-MRR.
+        const totalLiveMRR = samletUnikMrr(selskaper);
         const andelMRR = totalLiveMRR > 0 ? ((partnerMRR / totalLiveMRR) * 100).toFixed(1) : "0.0";
         const kpis = [
           { label: "Partnere", value: `${totalPartnere}`, icon: <Users className="w-4 h-4" />, sub: `${aktivePartnere} aktive` },
-          { label: "MRR fra partnere", value: nok(partnerMRR), icon: <DollarSign className="w-4 h-4" /> },
-          { label: "ARR fra partnere", value: nok(partnerARR), icon: <BarChart3 className="w-4 h-4" /> },
-          { label: "Kunder via partner", value: `${partnerKunder.length}`, icon: <Users className="w-4 h-4" /> },
-          { label: "Andel av MRR", value: `${andelMRR}%`, icon: <Percent className="w-4 h-4" /> },
+          { label: "Partner-MRR", value: nok(partnerMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Snakks partnerinntekt · fakturert via partner" },
+          { label: "Partner-ARR", value: nok(partnerARR), icon: <BarChart3 className="w-4 h-4" />, sub: "Bare Live-kunder teller" },
+          { label: "Kunder via partner", value: `${partnerKunder.length}`, icon: <Users className="w-4 h-4" />, sub: "Live" },
+          { label: "Andel av MRR", value: `${andelMRR}%`, icon: <Percent className="w-4 h-4" />, sub: "Av direkte + partner" },
         ];
         return (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
@@ -225,7 +228,7 @@ export default function Partnere() {
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <Badge variant="secondary" className="text-[10px]">{partner.partnertype}</Badge>
                   <span>{stats.antallKunder} kunder</span>
-                  <span className="font-mono">{stats.totalMrr.toLocaleString("no-NO")} MRR</span>
+                  <span className="font-mono">{stats.totalMrr.toLocaleString("no-NO")} partner-MRR</span>
                 </div>
               </div>
             );
@@ -243,8 +246,8 @@ export default function Partnere() {
                 <th className="text-left px-4 py-3 font-medium">Kontaktperson</th>
                 <th className="text-left px-4 py-3 font-medium">Status</th>
                 <th className="text-right px-4 py-3 font-medium">Kunder</th>
-                <th className="text-right px-4 py-3 font-medium">MRR</th>
-                <th className="text-right px-4 py-3 font-medium">ARR</th>
+                <th className="text-right px-4 py-3 font-medium">Partner-MRR</th>
+                <th className="text-right px-4 py-3 font-medium">Partner-ARR</th>
                 <th className="text-right px-4 py-3 font-medium">Avtaler</th>
                 <th className="text-left px-4 py-3 font-medium">Sist aktivitet</th>
                 <th className="text-left px-4 py-3 font-medium">Opprettet</th>
@@ -316,8 +319,8 @@ export default function Partnere() {
                     <div className="grid grid-cols-4 gap-2">
                       {[
                         { label: "Kunder", value: stats.antallKunder },
-                        { label: "MRR", value: stats.totalMrr.toLocaleString("no-NO") },
-                        { label: "ARR", value: stats.totalArr.toLocaleString("no-NO") },
+                        { label: "Partner-MRR", value: stats.totalMrr.toLocaleString("no-NO") },
+                        { label: "Partner-ARR", value: stats.totalArr.toLocaleString("no-NO") },
                         { label: "Avtaler", value: stats.antallAktiveAvtaler },
                       ].map(m => (
                         <div key={m.label} className="rounded-lg bg-muted/40 p-2 text-center">

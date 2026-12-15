@@ -1,3 +1,5 @@
+import PartnerInntektFelt from "@/components/PartnerInntektFelt";
+import { partnerArr, partnerMrr } from "@/lib/partner-mrr";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useCrmStore } from "@/hooks/use-crm-store";
@@ -230,12 +232,12 @@ export default function CompanyProfile() {
             <div className="flex flex-col items-end gap-3">
               <div className="flex gap-4 text-right">
                 <div>
-                  <div className="font-display text-lg font-semibold tabular-nums">{nok(selskap.mrr)}</div>
-                  <div className="text-[11px] text-muted-foreground">MRR</div>
+                  <div className="font-display text-lg font-semibold tabular-nums">{nok(selskap.partner_id ? partnerMrr(selskap) : selskap.mrr)}</div>
+                  <div className="text-[11px] text-muted-foreground">{selskap.partner_id ? "Partner-MRR" : "MRR"}</div>
                 </div>
                 <div>
-                  <div className="font-display text-lg font-semibold tabular-nums">{nok(selskap.arr)}</div>
-                  <div className="text-[11px] text-muted-foreground">ARR</div>
+                  <div className="font-display text-lg font-semibold tabular-nums">{nok(selskap.partner_id ? partnerArr(selskap) : selskap.arr)}</div>
+                  <div className="text-[11px] text-muted-foreground">{selskap.partner_id ? "Partner-ARR" : "ARR"}</div>
                 </div>
                 <div>
                   <div className="font-display text-lg font-semibold tabular-nums">{selskap.go_live_dato || "–"}</div>
@@ -333,6 +335,13 @@ export default function CompanyProfile() {
                         <Input type="date" value={selskap.go_live_dato} onChange={e => updateField("go_live_dato", e.target.value)} className="h-8 text-sm" />
                       </div>
                     </div>
+
+                    <PartnerInntektFelt
+                      selskap={selskap}
+                      partnernavn={partnere.find(p => p.id === selskap.partner_id)?.partnernavn}
+                      readOnly={!canEdit}
+                      onChange={endring => updateSelskaper(prev => prev.map(s => s.id === id ? { ...s, ...endring } : s))}
+                    />
 
                     <div className="border-t pt-3">
                       <span className="text-muted-foreground block text-xs mb-1">Neste steg</span>

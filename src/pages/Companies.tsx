@@ -1,3 +1,5 @@
+import PartnerInntektFelt from "@/components/PartnerInntektFelt";
+import { partnerInntekt } from "@/lib/partner-mrr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -421,12 +423,19 @@ export default function Companies() {
         const taptDenneMnd = scopeSm.filter(s => s.status === "Tapt" && s.tapt_dato && new Date(s.tapt_dato) >= monthStart).length;
         const kansellertDenneMnd = scopeSelskaper.filter(s => s.kundestatus === "Kansellert" && s.kansellert_dato && new Date(s.kansellert_dato) >= monthStart).length;
 
-        const mrrLabel = portfolio === "partner" ? "Partner MRR" : "MRR";
-        const arrLabel = portfolio === "partner" ? "Partner ARR" : "ARR";
+        // Partnerporteføljen viser Snakks eksplisitte partnerinntekt (bare Live), ikke sluttkundens pris.
+        const partnerinntekt = partnerInntekt(selskaper);
+        if (portfolio === "partner") {
+          totalMRR = partnerinntekt.mrr;
+          totalARR = partnerinntekt.arr;
+        }
+        const mrrLabel = portfolio === "partner" ? "Partner-MRR" : "MRR";
+        const arrLabel = portfolio === "partner" ? "Partner-ARR" : "ARR";
+        const partnerSub = portfolio === "partner" ? "Snakks partnerinntekt · fakturert via partner" : undefined;
 
         const kpis = [
-          { label: mrrLabel, value: nok(totalMRR), icon: <DollarSign className="w-4 h-4" /> },
-          { label: arrLabel, value: nok(totalARR), icon: <BarChart3 className="w-4 h-4" /> },
+          { label: mrrLabel, value: nok(totalMRR), icon: <DollarSign className="w-4 h-4" />, sub: partnerSub },
+          { label: arrLabel, value: nok(totalARR), icon: <BarChart3 className="w-4 h-4" />, sub: partnerSub },
           ...(portfolio === "partner" ? [
             { label: "Fakturerbart MRR", value: nok(fakturerbartMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Til oss fra partner" },
             { label: "Fakturerbart ARR", value: nok(fakturerbartARR), icon: <BarChart3 className="w-4 h-4" />, sub: "Til oss fra partner" },
@@ -662,6 +671,13 @@ export default function Companies() {
                     <Input type="date" value={currentSelskap.go_live_dato} onChange={e => updateField("go_live_dato", e.target.value)} className="h-7 text-xs mt-0.5" readOnly={!canEdit} />
                   </div>
                 </div>
+
+                <PartnerInntektFelt
+                  selskap={currentSelskap}
+                  partnernavn={partnere.find(p => p.id === currentSelskap.partner_id)?.partnernavn}
+                  readOnly={!canEdit}
+                  onChange={endring => updateSelskaper(prev => prev.map(s => s.id === currentSelskap.id ? { ...s, ...endring } : s))}
+                />
 
                 {currentSelskap.kundestatus === "Kansellert" && (
                   <div className="p-2.5 bg-destructive/10 rounded-lg text-destructive text-xs">

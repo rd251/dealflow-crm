@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCrmStore } from "@/hooks/use-crm-store";
 import { nok } from "@/lib/utils";
+import { PARTNER_MRR_LABEL, PARTNER_MRR_UNDERTEKST, partnerArr, partnerInntekt, partnerMrr, tellerSomPartnerinntekt } from "@/lib/partner-mrr";
 
 type Accent = "success" | "warning" | "pipeline" | "partner";
 
@@ -111,10 +112,16 @@ export default function Portefolje() {
     };
   }, [selskaper, partnere]);
   const inDialogCompanyIds = useMemo(() => new Set(openDeals.map(deal => deal.selskap_id).filter(Boolean)), [openDeals]);
-  const totalMrr = activeCustomers.reduce((sum, company) => sum + company.mrr, 0);
+  // Direkte-MRR gjelder kunder uten partner; partnerkunder telles bare via Partner-MRR, så ingen kunde telles to ganger.
+  const direkteKunder = useMemo(() => activeCustomers.filter(company => !company.partner_id), [activeCustomers]);
+  const partnerinntekt = useMemo(() => partnerInntekt(selskaper), [selskaper]);
+  const partnerkunderMedVerdi = useMemo(() => selskaper
+    .filter(s => s.partner_id && (partnerMrr(s) > 0 || s.partner_mrr_kilde))
+    .sort((a, b) => Number(tellerSomPartnerinntekt(b)) - Number(tellerSomPartnerinntekt(a)) || partnerMrr(b) - partnerMrr(a)), [selskaper]);
+  const totalMrr = direkteKunder.reduce((sum, company) => sum + company.mrr, 0);
   const riskMrr = churnRisk.reduce((sum, company) => sum + company.mrr, 0);
-  const averageMrr = activeCustomers.length ? Math.round(totalMrr / activeCustomers.length) : 0;
-  const maxMrr = activeCustomers[0]?.mrr || 1;
+  const averageMrr = direkteKunder.length ? Math.round(totalMrr / direkteKunder.length) : 0;
+  const maxMrr = direkteKunder[0]?.mrr || 1;
 
   const tiers = [
     { label: "Under 5 000 kr", min: 0, max: 4999 },
@@ -122,7 +129,7 @@ export default function Portefolje() {
     { label: "10 000–19 999 kr", min: 10000, max: 19999 },
     { label: "20 000 kr eller mer", min: 20000, max: Number.POSITIVE_INFINITY },
   ].map(tier => {
-    const customers = activeCustomers.filter(company => company.mrr >= tier.min && company.mrr <= tier.max);
+    const customers = direkteKunder.filter(company => company.mrr >= tier.min && company.mrr <= tier.max);
     return { ...tier, count: customers.length, mrr: customers.reduce((sum, company) => sum + company.mrr, 0) };
   });
 
@@ -132,18 +139,18 @@ export default function Portefolje() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4 xl:grid-cols-6 bento-enter">
           <div className="bento-tile flex min-h-64 flex-col justify-between bg-card md:col-span-4 xl:col-span-4 sm:p-8">
             <div className="flex items-center justify-between gap-3">
-              <span className="bg-primary px-3 py-1 text-xs font-bold text-primary-foreground rounded-sm">Årlig abonnementsinntekt · ARR</span>
+              <span className="bg-primary px-3 py-1 text-xs font-bold text-primary-foreground rounded-sm">Årlig abonnementsinntekt · direkte ARR</span>
               <Button variant="outline" size="icon" onClick={() => navigate("/selskaper")} title="Se kunder" aria-label="Se kunder"><ArrowUpRight /></Button>
             </div>
             <div className="mt-10">
               <p data-metric className="text-4xl font-bold leading-none sm:text-6xl lg:text-7xl break-words">{nok(totalMrr * 12)}</p>
-              <p className="mt-4 text-sm text-muted-foreground">Årlig verdi fra {activeCustomers.length} aktive kunder</p>
+              <p className="mt-4 text-sm text-muted-foreground">Årlig verdi fra {direkteKunder.length} aktive direkte kunder · partnerinntekt vises for seg</p>
             </div>
           </div>
           <div className="bento-tile flex min-h-64 flex-col justify-between border-contrast bg-contrast text-contrast-foreground md:col-span-2 xl:col-span-2 sm:p-8">
             <div>
               <p className="text-xs font-medium text-contrast-foreground/70">Aktiv månedlig inntekt</p>
-              <h2 className="mt-3 text-2xl font-semibold leading-tight">Løpende abonnementsinntekter</h2>
+              <h2 className="mt-3 text-2xl font-semibold leading-tight">Direkte-MRR</h2>
             </div>
             <div className="mt-8">
               <p data-metric className="text-4xl font-bold break-words">{nok(totalMrr)}</p>
@@ -265,10 +272,10 @@ export default function Portefolje() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.8fr)]">
-          <Panel title="MRR per kunde" subtitle="Aktive kunder, høyeste MRR først" accent="success">
-            {activeCustomers.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ingen aktive kunder.</p> : (
+          <Panel title="MRR per kunde" subtitle="Aktive direkte kunder, høyeste MRR først" accent="success">
+            {direkteKunder.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ingen aktive kunder.</p> : (
               <div className="divide-y">
-                {activeCustomers.map(company => (
+                {direkteKunder.map(company => (
                   <Button variant="ghost" key={company.id} onClick={() => navigate(`/selskaper/${company.id}`)} className="grid h-auto rounded-none w-full grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 px-5 py-4 text-left transition-colors hover:bg-muted/50">
                     <span className="flex min-w-0 items-center gap-3">
                       <CompanyLogo domain={company.domene} firmanavn={company.firmanavn} size="sm" />
@@ -291,7 +298,7 @@ export default function Portefolje() {
               </div>
             </Panel>
 
-            <Panel title="MRR-nivå" subtitle="Aktive kunder gruppert etter månedsverdi" accent="success">
+            <Panel title="MRR-nivå" subtitle="Aktive direkte kunder gruppert etter månedsverdi" accent="success">
               <div className="divide-y">
                 {tiers.map(tier => (
                   <div key={tier.label} className="flex items-center justify-between gap-4 px-5 py-3.5">
@@ -303,6 +310,37 @@ export default function Portefolje() {
             </Panel>
           </div>
         </div>
+
+        <Panel title={PARTNER_MRR_LABEL} subtitle={`${PARTNER_MRR_UNDERTEKST} · adskilt fra direkte-MRR · bare Live-kunder teller`} accent="partner">
+          <div className="grid gap-px bg-border sm:grid-cols-3">
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Partner-MRR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">{partnerinntekt.kunder.length} Live partnerkunder</p></div>
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Partner-ARR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(partnerinntekt.arr)}</p></div>
+            <div className="bg-card p-5"><p className="text-xs text-muted-foreground">Samlet unik Snakk-MRR</p><p data-metric className="mt-2 text-2xl font-bold">{nok(totalMrr + partnerinntekt.mrr)}</p><p className="mt-1 text-xs text-muted-foreground">Direkte + partner, hver kunde telt én gang</p></div>
+          </div>
+          {partnerkunderMedVerdi.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ingen partnerkunder med partnerinntekt.</p> : (
+            <div className="divide-y border-t">
+              {partnerkunderMedVerdi.map(k => {
+                const teller = tellerSomPartnerinntekt(k);
+                return (
+                  <Link key={k.id} to={`/selskaper/${k.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{k.firmanavn}</span>
+                      <span className="block truncate text-xs text-muted-foreground">via {partnere.find(p => p.id === k.partner_id)?.partnernavn || "ukjent partner"}</span>
+                    </span>
+                    <span className="text-right">
+                      <span data-metric className="block text-sm font-semibold">{nok(partnerMrr(k))}</span>
+                      <span className="block text-xs text-muted-foreground">{nok(partnerArr(k))} per år</span>
+                    </span>
+                    <span className="col-span-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      {!teller && <Badge variant="warning">Telles ikke · {k.kundestatus}</Badge>}
+                      {k.partner_mrr_kilde && <span>Kilde: {k.partner_mrr_kilde}</span>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
 
         <Panel title="Partneravtaler" subtitle="Holdt adskilt fra kundeporteføljen" accent="partner">
           {partnere.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ingen partneravtaler registrert.</p> : (

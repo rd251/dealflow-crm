@@ -1,3 +1,4 @@
+import { medPartnerMrr, partnerArr, partnerInntekt, partnerMrr } from "@/lib/partner-mrr";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useParams, useNavigate } from "react-router-dom";
@@ -103,8 +104,10 @@ export default function PartnerProfile() {
 
   // KPIs
   const antallKunder = partnerKunder.length;
-  const aktivMrr = liveKunder.reduce((sum, s) => sum + s.mrr, 0);
-  const arr = aktivMrr * 12;
+  // Snakks partnerinntekt: eksplisitte beløp på Live partnerkunder, ikke sluttkundens utsalgspris.
+  const partnerinntekt = partnerInntekt(selskaper, id);
+  const aktivMrr = partnerinntekt.mrr;
+  const arr = partnerinntekt.arr;
   const totalKontraktsverdi = partnerAvtaler.reduce((sum, s) => sum + beregnTotalKontraktsverdi(s), 0);
 
   // Fakturerbart MRR: kostpris per minutt (basert på antall live kunder) × inkluderte minutter i tildelt pakke
@@ -195,8 +198,8 @@ export default function PartnerProfile() {
         {/* KPI cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           <StatCard label="Kunder fra partner" value={antallKunder} icon={<Users className="w-5 h-5" />} />
-          <StatCard label="Aktiv MRR" value={nok(aktivMrr)} icon={<DollarSign className="w-5 h-5" />} />
-          <StatCard label="ARR" value={nok(arr)} icon={<TrendingUp className="w-5 h-5" />} />
+          <StatCard label="Partner-MRR · Snakks partnerinntekt" value={nok(aktivMrr)} icon={<DollarSign className="w-5 h-5" />} />
+          <StatCard label="Partner-ARR · fakturert via partner" value={nok(arr)} icon={<TrendingUp className="w-5 h-5" />} />
           <StatCard label="Fakturerbart MRR" value={nok(fakturerbartMrr)} icon={<DollarSign className="w-5 h-5" />} />
           <StatCard label="Fakturerbart ARR" value={nok(fakturerbartArr)} icon={<TrendingUp className="w-5 h-5" />} />
           <StatCard label="Total kontrakt" value={nok(totalKontraktsverdi)} icon={<FileText className="w-5 h-5" />} />
@@ -254,7 +257,7 @@ export default function PartnerProfile() {
                       <Badge variant="outline" className="text-[10px] shrink-0">{k.kundestatus}</Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="font-mono">{k.mrr.toLocaleString("no-NO")} MRR</span>
+                      <span className="font-mono">{nok(partnerMrr(k))} partner-MRR{k.kundestatus !== "Live" ? " · telles ikke" : ""}</span>
                       {k.lukkedato && <span>Lukket: {k.lukkedato}</span>}
                       {k.go_live_dato && <span>Go-live: {k.go_live_dato}</span>}
                     </div>
@@ -269,7 +272,9 @@ export default function PartnerProfile() {
                       <th className="text-left px-4 py-3 font-medium">Kunde</th>
                       <th className="text-left px-4 py-3 font-medium">Status</th>
                       <th className="text-left px-4 py-3 font-medium">Pakke</th>
-                      <th className="text-right px-4 py-3 font-medium">MRR</th>
+                      <th className="text-right px-4 py-3 font-medium">Partner-MRR</th>
+                      <th className="text-right px-4 py-3 font-medium">Partner-ARR</th>
+                      <th className="text-right px-4 py-3 font-medium">Sluttkunde-MRR</th>
                       <th className="text-right px-4 py-3 font-medium">Oppstart</th>
                       <th className="text-right px-4 py-3 font-medium">Kontraktsverdi</th>
                       <th className="text-left px-4 py-3 font-medium">Lukkedato</th>
@@ -307,7 +312,14 @@ export default function PartnerProfile() {
                               ))}
                             </select>
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">{k.mrr.toLocaleString("no-NO")}</td>
+                          <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                            <Input type="number" min={0} aria-label={`Partner-MRR for ${k.firmanavn}`} value={partnerMrr(k) || ""} placeholder="0"
+                              onChange={e => updateSelskaper(prev => prev.map(s => s.id === k.id ? medPartnerMrr(s, Number(e.target.value)) : s))}
+                              className="ml-auto h-8 w-24 text-right text-sm tabular-nums" />
+                            {k.kundestatus !== "Live" && <span className="mt-1 block text-[10px] text-muted-foreground">Telles ikke</span>}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono">{partnerArr(k).toLocaleString("no-NO")}</td>
+                          <td className="px-4 py-3 text-right font-mono text-muted-foreground">{k.mrr.toLocaleString("no-NO")}</td>
                           <td className="px-4 py-3 text-right font-mono">{k.oppstartskostnad.toLocaleString("no-NO")}</td>
                           <td className="px-4 py-3 text-right font-mono">{kontraktsverdi.toLocaleString("no-NO")}</td>
                           <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{k.lukkedato || "–"}</td>

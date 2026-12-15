@@ -1,3 +1,4 @@
+import { partnerMrr } from "@/lib/partner-mrr";
 import { useState, useEffect } from "react";
 import RapportTabs from "@/components/RapportTabs";
 import { useNavigate } from "react-router-dom";
@@ -150,7 +151,7 @@ export default function Rapporter() {
   // --- Partner topp MRR (snapshot) ---
   const liveKunderFor = (partnerId: string) => selskaper.filter(s => s.partner_id === partnerId && s.kundestatus === "Live");
   const topPartnere = partnere.map(p => {
-    const mrr = liveKunderFor(p.id).reduce((sum, s) => sum + s.mrr, 0);
+    const mrr = liveKunderFor(p.id).reduce((sum, s) => sum + partnerMrr(s), 0);
     return { id: p.id, navn: p.partnernavn.length > 15 ? p.partnernavn.substring(0, 15) + "…" : p.partnernavn, mrr };
   }).sort((a, b) => b.mrr - a.mrr).slice(0, 10).filter(p => p.mrr > 0);
 
@@ -212,9 +213,9 @@ export default function Rapporter() {
     },
     partnerMrr: i => {
       const p = i == null ? null : partnere.find(x => x.id === topPartnere[i]?.id);
-      if (p) return { tittel: `Live-kunder via ${p.partnernavn}`, enhet: "kunder", rader: liveKunderFor(p.id).map(s => selskapRad(s, { verdi: s.mrr })) };
-      return { tittel: "Topp partnere etter MRR", enhet: "partnere",
-        rader: topPartnere.map(tp => partnere.find(x => x.id === tp.id)).filter(Boolean).map(x => partnerRad(x!, { verdi: liveKunderFor(x!.id).reduce((sum, s) => sum + s.mrr, 0) })) };
+      if (p) return { tittel: `Live-kunder via ${p.partnernavn}`, enhet: "kunder", rader: liveKunderFor(p.id).map(s => selskapRad(s, { verdi: partnerMrr(s) })) };
+      return { tittel: "Topp partnere etter partner-MRR", enhet: "partnere",
+        rader: topPartnere.map(tp => partnere.find(x => x.id === tp.id)).filter(Boolean).map(x => partnerRad(x!, { verdi: liveKunderFor(x!.id).reduce((sum, s) => sum + partnerMrr(s), 0) })) };
     },
     partnerType: i => {
       const type = i == null ? null : partnerByTypeData[i]?.full;
@@ -435,14 +436,14 @@ export default function Rapporter() {
           </ResponsiveContainer>
         ), "kansellert")}
 
-        {topPartnere.length > 0 && chartCard("Topp partnere etter MRR", (
+        {topPartnere.length > 0 && chartCard("Topp partnere etter partner-MRR", (
           <ResponsiveContainer width="100%" height={isMobile ? 250 : 340}>
             <BarChart data={topPartnere} layout="vertical" onClick={klikk("partnerMrr")} style={klikkbar}>
               <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
               <YAxis type="category" dataKey="navn" tick={{ fontSize: isMobile ? 9 : 11 }} width={isMobile ? 80 : 120} />
-              <Tooltip formatter={(value: number) => [nok(value), "MRR"]} contentStyle={{ borderRadius: "8px", fontSize: "13px" }} />
+              <Tooltip formatter={(value: number) => [nok(value), "Partner-MRR"]} contentStyle={{ borderRadius: "8px", fontSize: "13px" }} />
               <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: "12px" }} />
-              <Bar dataKey="mrr" name="MRR" fill="hsl(3, 76%, 48%)" radius={[0, 6, 6, 0]} />
+              <Bar dataKey="mrr" name="Partner-MRR" fill="hsl(3, 76%, 48%)" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         ), "partnerMrr")}

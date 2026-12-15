@@ -262,6 +262,10 @@ export interface Selskap {
   kilde: Kilde;
   partner_id: string;
   partner_pakke_id?: string | null;
+  /** Snakks partnerinntekt (fakturert via partner). Adskilt fra mrr/arr. */
+  partner_mrr?: number;
+  partner_arr?: number;
+  partner_mrr_kilde?: string;
   lukkedato: string;
   domene: string;
   orgnr: string;

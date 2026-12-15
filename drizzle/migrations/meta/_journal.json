@@ -302,6 +302,13 @@
       "when": 1795376890103,
       "tag": "0042_stopp_auto_velkomst_og_demo_oppgave",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797366726041,
+      "tag": "0043_selskaper_partner_mrr",
+      "breakpoints": true
     }
   ]
 }
