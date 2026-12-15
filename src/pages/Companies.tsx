@@ -1,5 +1,5 @@
 import PartnerInntektFelt from "@/components/PartnerInntektFelt";
-import { partnerInntekt } from "@/lib/partner-mrr";
+import { direkteMrr, partnerInntekt } from "@/lib/partner-mrr";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -436,6 +436,10 @@ export default function Companies() {
         const kpis = [
           { label: mrrLabel, value: nok(totalMRR), icon: <DollarSign className="w-4 h-4" />, sub: partnerSub },
           { label: arrLabel, value: nok(totalARR), icon: <BarChart3 className="w-4 h-4" />, sub: partnerSub },
+          // Direkte ARR + eksplisitt Partner-ARR (bare Live). Hver kunde telles én gang; variabel partnerbruk er ikke med.
+          ...(portfolio !== "partner" ? [
+            { label: "Total ARR med partnere", value: nok(direkteMrr(selskaper) * 12 + partnerinntekt.arr), icon: <BarChart3 className="w-4 h-4" />, sub: `Direkte ${nok(direkteMrr(selskaper) * 12)} + partner ${nok(partnerinntekt.arr)}` },
+          ] : []),
           ...(portfolio === "partner" ? [
             { label: "Fakturerbart MRR", value: nok(fakturerbartMRR), icon: <DollarSign className="w-4 h-4" />, sub: "Til oss fra partner" },
             { label: "Fakturerbart ARR", value: nok(fakturerbartARR), icon: <BarChart3 className="w-4 h-4" />, sub: "Til oss fra partner" },
@@ -458,7 +462,7 @@ export default function Companies() {
               <div key={kpi.label} className="flex min-h-24 items-center gap-3 rounded-lg border bg-card p-4 shadow-card">
                 <div className={cn(
                   "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-                  ["MRR", "ARR", "Netto MRR", "Aktive kunder", "Vunnet"].includes(kpi.label) && "bg-success/10 text-success",
+                  ["MRR", "ARR", "Total ARR med partnere", "Netto MRR", "Aktive kunder", "Vunnet"].includes(kpi.label) && "bg-success/10 text-success",
                   ["Pipeline", "Ikke-live MRR", "Ikke-live ARR"].includes(kpi.label) && "bg-primary/10 text-primary",
                   ["Win rate", "Churn", "Kansellerte", "Tapt"].includes(kpi.label) && "bg-warning/10 text-warning",
                   kpi.label.startsWith("Partner") && "bg-primary/10 text-primary",
