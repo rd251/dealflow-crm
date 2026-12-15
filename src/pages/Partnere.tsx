@@ -243,7 +243,7 @@ export default function Partnere() {
           {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Ingen partnere å vise</p>}
         </div>
       ) : (
-        <div className="bg-card border rounded-xl overflow-hidden">
+        <div className="bg-card border rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
